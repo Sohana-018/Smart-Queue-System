@@ -1,25 +1,48 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import axios from 'axios';
+import { API_BASE_URL } from '../apiConfig';
 
 const AdminDashboard = () => {
   const [tickets, setTickets] = useState([]);
+  const [actionError, setActionError] = useState(null);
 
-  const fetchTickets = async () => {
+  const fetchTickets = useCallback(async () => {
     try {
-      const res = await axios.get('http://127.0.0.1:5000/api/tickets');
+      const res = await axios.get(`${API_BASE_URL}/api/tickets`);
       setTickets(res.data);
-    } catch (e) { console.error("Fetch error", e); }
-  };
-
-  useEffect(() => {
-    fetchTickets();
-    const interval = setInterval(fetchTickets, 3000);
-    return () => clearInterval(interval);
+      setActionError(null);
+    } catch (e) {
+      console.error("Fetch error", e);
+    }
   }, []);
 
+  useEffect(() => {
+    let isMounted = true;
+    const load = async () => {
+      try {
+        const res = await axios.get(`${API_BASE_URL}/api/tickets`);
+        if (isMounted) setTickets(res.data);
+      } catch (e) {
+        console.error("Fetch error", e);
+      }
+    };
+    load();
+    const interval = setInterval(fetchTickets, 3000);
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
+  }, [fetchTickets]);
+
   const updateStatus = async (id, newStatus) => {
-    await axios.patch(`http://127.0.0.1:5000/api/tickets/${id}`, { status: newStatus });
-    fetchTickets();
+    try {
+      setActionError(null);
+      await axios.patch(`${API_BASE_URL}/api/tickets/${id}`, { status: newStatus });
+      fetchTickets();
+    } catch (err) {
+      console.error("Status update error", err);
+      setActionError(err.response?.data?.error || "Failed to update ticket status");
+    }
   };
 
   const waiting = tickets.filter(t => t.status === 'Waiting');
@@ -35,7 +58,7 @@ const AdminDashboard = () => {
 
     // 2. Safely calculate the total time
     const totalMillis = validTickets.reduce((acc, t) => {
-      const diff = new Date(t.completedAt) - new Date(t.joinedAt);
+      const diff = Math.max(0, new Date(t.completedAt) - new Date(t.joinedAt));
       return acc + diff;
     }, 0);
 
@@ -49,11 +72,17 @@ const AdminDashboard = () => {
     <div style={{ padding: '40px', fontFamily: 'Arial', backgroundColor: '#f0f2f5', minHeight: '100vh' }}>
       <h1 style={{ color: '#202124', marginBottom: '30px' }}>Staff Analytics Dashboard</h1>
       
+      {actionError && (
+        <div style={{ backgroundColor: '#fce8e6', color: '#c5221f', padding: '12px 20px', borderRadius: '8px', marginBottom: '20px', fontWeight: 'bold' }}>
+          {actionError}
+        </div>
+      )}
+
       {/* STATS BAR */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '20px', marginBottom: '30px' }}>
         <div style={card}>
-          <h3 style={statNumber}>{tickets.length}</h3>
-          <p style={statLabel}>Total Queue</p>
+          <h3 style={statNumber}>{waiting.length + (serving ? 1 : 0)}</h3>
+          <p style={statLabel}>Active Queue</p>
         </div>
         <div style={card}>
           <h3 style={statNumber}>{completed.length}</h3>
@@ -72,6 +101,9 @@ const AdminDashboard = () => {
           {serving ? (
             <div style={{ textAlign: 'center', padding: '20px 0' }}>
               <h1 style={{ fontSize: '80px', margin: '20px 0', color: '#1a73e8' }}>#{serving.ticketNumber}</h1>
+              {serving.customerName && serving.customerName !== 'Customer' && (
+                <p style={{ fontSize: '18px', color: '#555', marginBottom: '20px' }}>Customer: {serving.customerName}</p>
+              )}
               <button onClick={() => updateStatus(serving._id, 'Completed')} style={btnDanger}>FINISH & EXIT</button>
             </div>
           ) : (
@@ -91,8 +123,8 @@ const AdminDashboard = () => {
           <h3 style={{ marginTop: 0 }}>Waiting Line ({waiting.length})</h3>
           <div style={{ maxHeight: '400px', overflowY: 'auto' }}>
             {waiting.map(t => (
-              <div key={t._id} style={{ padding: '15px', borderBottom: '1px solid #f0f2f5', fontSize: '22px', fontWeight: 'bold', display: 'flex', justifyContent: 'space-between' }}>
-                <span>Ticket #{t.ticketNumber}</span>
+              <div key={t._id} style={{ padding: '15px', borderBottom: '1px solid #f0f2f5', fontSize: '20px', fontWeight: 'bold', display: 'flex', justifyContent: 'space-between' }}>
+                <span>Ticket #{t.ticketNumber} {t.customerName && t.customerName !== 'Customer' ? `(${t.customerName})` : ''}</span>
                 <span style={{ fontSize: '14px', color: '#888', fontWeight: 'normal', alignSelf: 'center' }}>Waiting</span>
               </div>
             ))}
