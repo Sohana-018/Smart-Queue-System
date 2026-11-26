@@ -1,15 +1,17 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import Navbar from './components/Navbar';
 import CustomerView from './pages/CustomerView';
 import AdminDashboard from './pages/AdminDashboard';
 
 function App() {
   return (
     <BrowserRouter>
+      <Navbar />
       <Routes>
-        {/* The main page for customers */}
+        {/* Customer queue view & game */}
         <Route path="/" element={<CustomerView />} />
         
-        {/* The hidden page for staff */}
+        {/* Staff analytics & counter control */}
         <Route path="/admin" element={<AdminDashboard />} />
       </Routes>
     </BrowserRouter>

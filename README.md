@@ -15,13 +15,6 @@ A full-stack web application designed to eliminate boring wait times through gam
 
 ---
 
-## 📸 Screenshots
-
-<img width="1407" height="960" alt="Dashboard" src="https://github.com/user-attachments/assets/58b10152-45f2-4185-8fe8-4ccfc979b2ae" />
-<img width="1404" height="910" alt="AdminDashboard" src="https://github.com/user-attachments/assets/b40fa540-d7e6-4459-9808-0586bad250c7" />
-
----
-
 ## 🛠️ Tech Stack
 
 * **Frontend:** React 19, Vite, React Router 7, Axios, CSS3 Keyframe Animations
